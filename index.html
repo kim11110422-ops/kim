@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MY BEST 11 - 나만의 축구 스쿼드 빌더</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome 아이콘 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc;
+        }
+
+        /* 축구 경기장 잔디 패턴 및 라인 스타일 */
+        .pitch-container {
+            background: repeating-linear-gradient(
+                0deg,
+                #15803d,
+                #15803d 40px,
+                #166534 40px,
+                #166534 80px
+            );
+            box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 선수 카드 골드/스페셜 그라데이션 */
+        .card-gold {
+            background: linear-gradient(135deg, #fef08a 0%, #eab308 50%, #a16207 100%);
+            color: #1e293b;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+        }
+
+        .card-icon {
+            background: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 50%, #64748b 100%);
+            color: #0f172a;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.9);
+        }
+
+        .card-toty {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 50%, #0f172a 100%);
+            border: 1.5px solid #fbbf24;
+            color: #fef08a;
+            box-shadow: 0 8px 20px rgba(29, 78, 216, 0.5);
+        }
+
+        /* 포지션 슬롯 호버 및 애니메이션 */
+        .player-slot {
+            transform: translate(-50%, -50%);
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .player-slot:hover {
+            transform: translate(-50%, -54%) scale(1.06);
+            z-index: 30;
+        }
+
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 상단 네비게이션 & 스쿼드 요약 바 -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+            <!-- 로고 및 타이틀 -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-futbol"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black tracking-tight text-white flex items-center gap-2">
+                        BEST 11 <span class="text-emerald-400">BUILDER</span>
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">나만의 드림팀 포메이션 & 스쿼드 메이커</p>
+                </div>
+            </div>
+
+            <!-- 팀 이름 입력 & 포메이션 선택 -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <input type="text" id="squadNameInput" value="FC 드림팀" maxlength="20"
+                    class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-emerald-500 w-32 sm:w-44"
+                    placeholder="팀 이름 입력">
+
+                <select id="formationSelect"
+                    class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-emerald-400 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                    <option value="4-3-3">4-3-3 (공격형)</option>
+                    <option value="4-2-3-1">4-2-3-1 (밸런스)</option>
+                    <option value="4-4-2">4-4-2 (클래식)</option>
+                    <option value="3-5-2">3-5-2 (중원장악)</option>
+                    <option value="3-4-3">3-4-3 (극단공격)</option>
+                </select>
+            </div>
+
+            <!-- 실시간 팀 OVR & 액션 버튼 -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                    <span class="text-xs text-slate-400 font-semibold">TEAM OVR</span>
+                    <span id="teamOvrDisplay" class="text-lg font-black text-amber-400">0</span>
+                </div>
+
+                <button onclick="autoFillSquad()" title="추천 선수 자동 채우기"
+                    class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i>
+                    <span class="hidden md:inline">자동완성</span>
+                </button>
+
+                <button onclick="resetSquad()" title="스쿼드 초기화"
+                    class="bg-slate-800 hover:bg-rose-950/60 text-slate-300 hover:text-rose-400 border border-slate-700 px-3 py-2 rounded-xl text-sm font-semibold transition">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+
+                <button onclick="openShareModal()"
+                    class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2 rounded-xl text-sm font-extrabold shadow-lg shadow-emerald-500/20 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-share-nodes"></i>
+                    <span>공유하기</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 워크스페이스 (좌측: 경기장 피치 / 우측: 선수 목록 및 커스텀 생성) -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- 좌측: 축구 경기장 (7칸) -->
+        <section class="lg:col-span-7 flex flex-col gap-3">
+            <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+                <span><i class="fa-solid fa-circle-info text-emerald-400 mr-1"></i>빈 슬롯을 클릭하거나 우측 선수를 드래그하여 배치하세요.</span>
+                <span id="playerCountDisplay" class="font-bold text-slate-300">0 / 11 명 배치됨</span>
+            </div>
+
+            <!-- 경기장 보드 (비율 유지) -->
+            <div id="pitchBoard" class="pitch-container w-full aspect-[4/5] sm:aspect-[5/6] rounded-2xl border-2 border-emerald-400/40 shadow-2xl select-none">
+                <!-- 경기장 흰색 라인 SVG -->
+                <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-45" viewBox="0 0 400 500" preserveAspectRatio="none">
+                    <!-- 외곽선 -->
+                    <rect x="16" y="16" width="368" height="468" fill="none" stroke="#ffffff" stroke-width="2" />
+                    <!-- 하프라인 & 센터 서클 -->
+                    <line x1="16" y1="250" x2="384" y2="250" stroke="#ffffff" stroke-width="2" />
+                    <circle cx="200" cy="250" r="48" fill="none" stroke="#ffffff" stroke-width="2" />
+                    <circle cx="200" cy="250" r="3" fill="#ffffff" />
+                    <!-- 상단 페널티 박스 (상대 진영) -->
+                    <rect x="96" y="16" width="208" height="76" fill="none" stroke="#ffffff" stroke-width="2" />
+                    <rect x="148" y="16" width="104" height="28" fill="none" stroke="#ffffff" stroke-width="2" />
+                    <path d="M 164 92 A 40 40 0 0 0 236 92" fill="none" stroke="#ffffff" stroke-width="2" />
+                    <!-- 하단 페널티 박스 (우리 진영) -->
+                    <rect x="96" y="408" width="208" height="76" fill="none" stroke="#ffffff" stroke-width="2" />
+                    <rect x="148" y="456" width="104" height="28" fill="none" stroke="#ffffff" stroke-width="2" />
+                    <path d="M 164 408 A 40 40 0 0 1 236 408" fill="none" stroke="#ffffff" stroke-width="2" />
+                </svg>
+
+                <!-- 동적으로 포지션 슬롯 11개가 렌더링되는 영역 -->
+                <div id="slotsContainer" class="absolute inset-0"></div>
+            </div>
+        </section>
+
+        <!-- 우측: 선수 데이터베이스 & 나만의 선수 만들기 (5칸) -->
+        <aside class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-xl">
+            <!-- 탭 전환 (선수 영입 / 직접 선수 생성) -->
+            <div class="grid grid-cols-2 bg-slate-800 p-1 rounded-xl">
+                <button id="tabBtnRoster" onclick="switchSidebarTab('roster')"
+                    class="py-2 text-sm font-bold rounded-lg bg-emerald-500 text-slate-950 transition">
+                    <i class="fa-solid fa-users mr-1.5"></i>선수 명단 (드래그/클릭)
+                </button>
+                <button id="tabBtnCreate" onclick="switchSidebarTab('create')"
+                    class="py-2 text-sm font-bold rounded-lg text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-user-plus mr-1.5"></i>나만의 선수 생성
+                </button>
+            </div>
+
+            <!-- 탭 1: 선수 명단 검색 및 필터 -->
+            <div id="sidebarRoster" class="flex flex-col gap-3">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+                    <input type="text" id="playerSearchInput" oninput="renderPlayerList()"
+                        placeholder="선수 이름 또는 국가/클럽 검색 (예: 손흥민, 메시)"
+                        class="w-full bg-slate-800 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+
+                <!-- 포지션 카테고리 필터 -->
+                <div class="flex gap-1.5 overflow-x-auto pb-1">
+                    <button onclick="setPosFilter('ALL')" data-filter="ALL" class="filter-btn active px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">전체</button>
+                    <button onclick="setPosFilter('FW')" data-filter="FW" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 hover:text-white">공격수 (FW)</button>
+                    <button onclick="setPosFilter('MF')" data-filter="MF" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 hover:text-white">미드필더 (MF)</button>
+                    <button onclick="setPosFilter('DF')" data-filter="DF" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 hover:text-white">수비수 (DF)</button>
+                    <button onclick="setPosFilter('GK')" data-filter="GK" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 hover:text-white">골키퍼 (GK)</button>
+                </div>
+
+                <!-- 선택된 슬롯 안내 배너 -->
+                <div id="selectedSlotBanner" class="hidden bg-amber-500/15 border border-amber-500/40 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                    <span class="text-amber-300 font-semibold">
+                        <i class="fa-solid fa-crosshairs mr-1"></i>현재 <strong id="targetSlotName" class="underline">ST</strong> 포지션에 배치할 선수를 선택 중입니다.
+                    </span>
+                    <button onclick="clearSelectedSlot()" class="text-slate-400 hover:text-white font-bold">취소</button>
+                </div>
+
+                <!-- 선수 카드 리스트 -->
+                <div id="playerPoolList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5 max-h-[460px] overflow-y-auto pr-1">
+                    <!-- JS로 선수 목록 렌더링 -->
+                </div>
+            </div>
+
+            <!-- 탭 2: 커스텀 선수 생성 폼 (우리 반 친구나 나 자신을 추가) -->
+            <form id="sidebarCreate" onsubmit="handleCreateCustomPlayer(event)" class="hidden flex-col gap-3.5">
+                <p class="text-xs text-slate-400 bg-slate-800/70 p-3 rounded-xl border border-slate-700/70">
+                    💡 우리 학교 친구들이나 나만의 가상 선수를 직접 만들어 베스트 11에 넣어보세요!
+                </p>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">선수 이름 *</label>
+                    <input type="text" id="customName" required maxlength="12" placeholder="예: 김민수 (우리반 에이스)"
+                        class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">주 포지션</label>
+                        <select id="customPos" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            <option value="FW">FW (공격수)</option>
+                            <option value="MF">MF (미드필더)</option>
+                            <option value="DF">DF (수비수)</option>
+                            <option value="GK">GK (골키퍼)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">종합 능력치 (OVR)</label>
+                        <input type="number" id="customOvr" min="50" max="99" value="88" required
+                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-amber-400 font-bold focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">국적 / 소속</label>
+                        <input type="text" id="customNation" maxlength="10" value="대한민국"
+                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">카드 등급 디자인</label>
+                        <select id="customTier" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            <option value="gold">골드 레어 (Gold)</option>
+                            <option value="toty">스페셜 블루 (TOTY)</option>
+                            <option value="icon">레전드 실버 (ICON)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="mt-2 w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-xl shadow-lg shadow-emerald-500/20 transition">
+                    <i class="fa-solid fa-plus mr-1.5"></i>선수 명단에 추가하기
+                </button>
+            </form>
+        </aside>
+    </main>
+
+    <!-- 스쿼드 공유 모달 창 -->
+    <div id="shareModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-white flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-amber-400"></i> 내 스쿼드 공유하기
+                </h3>
+                <button onclick="closeShareModal()" class="text-slate-400 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-400">
+                아래 요약 텍스트를 복사해서 카카오톡이나 디스코드로 친구들에게 내 베스트 11을 자랑해보세요!
+            </p>
+
+            <!-- 공유 텍스트 미리보기 박스 -->
+            <textarea id="shareSummaryText" readonly rows="9"
+                class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs font-mono text-emerald-300 focus:outline-none resize-none"></textarea>
+
+            <div class="flex gap-2">
+                <button onclick="copyShareText()"
+                    class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-2.5 rounded-xl transition flex items-center justify-center gap-2">
+                    <i class="fa-regular fa-copy"></i>
+                    <span>텍스트 복사하기</span>
+                </button>
+                <button onclick="closeShareModal()"
+                    class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl transition">
+                    닫기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 메시지 박스 (alert 대신 사용) -->
+    <div id="toastBox" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-800 border border-emerald-500/60 text-white px-5 py-3 rounded-full shadow-2xl text-sm font-bold flex items-center gap-2 z-50 opacity-0 pointer-events-none transition-opacity duration-300">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMessage">알림 메시지</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 포메이션 좌표 데이터 (x: %, y: %)
+        // ==========================================
+        const FORMATIONS = {
+            '4-3-3': [
+                { id: 'GK', label: 'GK', group: 'GK', x: 50, y: 90 },
+                { id: 'LB', label: 'LB', group: 'DF', x: 16, y: 73 },
+                { id: 'LCB', label: 'CB', group: 'DF', x: 38, y: 76 },
+                { id: 'RCB', label: 'CB', group: 'DF', x: 62, y: 76 },
+                { id: 'RB', label: 'RB', group: 'DF', x: 84, y: 73 },
+                { id: 'LCM', label: 'CM', group: 'MF', x: 28, y: 52 },
+                { id: 'CDM', label: 'CDM', group: 'MF', x: 50, y: 58 },
+                { id: 'RCM', label: 'CM', group: 'MF', x: 72, y: 52 },
+                { id: 'LW', label: 'LW', group: 'FW', x: 18, y: 24 },
+                { id: 'ST', label: 'ST', group: 'FW', x: 50, y: 18 },
+                { id: 'RW', label: 'RW', group: 'FW', x: 82, y: 24 }
+            ],
+            '4-2-3-1': [
+                { id: 'GK', label: 'GK', group: 'GK', x: 50, y: 90 },
+                { id: 'LB', label: 'LB', group: 'DF', x: 16, y: 74 },
+                { id: 'LCB', label: 'CB', group: 'DF', x: 38, y: 77 },
+                { id: 'RCB', label: 'CB', group: 'DF', x: 62, y: 77 },
+                { id: 'RB', label: 'RB', group: 'DF', x: 84, y: 74 },
+                { id: 'LDM', label: 'CDM', group: 'MF', x: 36, y: 58 },
+                { id: 'RDM', label: 'CDM', group: 'MF', x: 64, y: 58 },
+                { id: 'LAM', label: 'LM', group: 'MF', x: 18, y: 36 },
+                { id: 'CAM', label: 'CAM', group: 'MF', x: 50, y: 38 },
+                { id: 'RAM', label: 'RM', group: 'MF', x: 82, y: 36 },
+                { id: 'ST', label: 'ST', group: 'FW', x: 50, y: 17 }
+            ],
+            '4-4-2': [
+                { id: 'GK', label: 'GK', group: 'GK', x: 50, y: 90 },
+                { id: 'LB', label: 'LB', group: 'DF', x: 16, y: 74 },
+                { id: 'LCB', label: 'CB', group: 'DF', x: 38, y: 76 },
+                { id: 'RCB', label: 'CB', group: 'DF', x: 62, y: 76 },
+                { id: 'RB', label: 'RB', group: 'DF', x: 84, y: 74 },
+                { id: 'LM', label: 'LM', group: 'MF', x: 16, y: 47 },
+                { id: 'LCM', label: 'CM', group: 'MF', x: 38, y: 50 },
+                { id: 'RCM', label: 'CM', group: 'MF', x: 62, y: 50 },
+                { id: 'RM', label: 'RM', group: 'MF', x: 84, y: 47 },
+                { id: 'LS', label: 'ST', group: 'FW', x: 36, y: 21 },
+                { id: 'RS', label: 'ST', group: 'FW', x: 64, y: 21 }
+            ],
+            '3-5-2': [
+                { id: 'GK', label: 'GK', group: 'GK', x: 50, y: 90 },
+                { id: 'LCB', label: 'CB', group: 'DF', x: 26, y: 75 },
+                { id: 'CB', label: 'CB', group: 'DF', x: 50, y: 77 },
+                { id: 'RCB', label: 'CB', group: 'DF', x: 74, y: 75 },
+                { id: 'LWB', label: 'LWB', group: 'MF', x: 14, y: 50 },
+                { id: 'LCDM', label: 'CDM', group: 'MF', x: 36, y: 57 },
+                { id: 'CAM', label: 'CAM', group: 'MF', x: 50, y: 39 },
+                { id: 'RCDM', label: 'CDM', group: 'MF', x: 64, y: 57 },
+                { id: 'RWB', label: 'RWB', group: 'MF', x: 86, y: 50 },
+                { id: 'LS', label: 'ST', group: 'FW', x: 36, y: 20 },
+                { id: 'RS', label: 'ST', group: 'FW', x: 64, y: 20 }
+            ],
+            '3-4-3': [
+                { id: 'GK', label: 'GK', group: 'GK', x: 50, y: 90 },
+                { id: 'LCB', label: 'CB', group: 'DF', x: 26, y: 75 },
+                { id: 'CB', label: 'CB', group: 'DF', x: 50, y: 77 },
+                { id: 'RCB', label: 'CB', group: 'DF', x: 74, y: 75 },
+                { id: 'LM', label: 'LM', group: 'MF', x: 15, y: 48 },
+                { id: 'LCM', label: 'CM', group: 'MF', x: 38, y: 51 },
+                { id: 'RCM', label: 'CM', group: 'MF', x: 62, y: 51 },
+                { id: 'RM', label: 'RM', group: 'MF', x: 85, y: 48 },
+                { id: 'LW', label: 'LW', group: 'FW', x: 20, y: 23 },
+                { id: 'ST', label: 'ST', group: 'FW', x: 50, y: 18 },
+                { id: 'RW', label: 'RW', group: 'FW', x: 80, y: 23 }
+            ]
+        };
+
+        // ==========================================
+        // 2. 기본 제공 선수 데이터베이스
+        // ==========================================
+        let playersDB = [
+            // 공격수 (FW)
+            { id: 'p1', name: '손흥민', pos: 'FW', ovr: 91, nation: '대한민국', club: '토트넘', tier: 'toty', num: 7 },
+            { id: 'p2', name: '엘링 홀란', pos: 'FW', ovr: 93, nation: '노르웨이', club: '맨시티', tier: 'toty', num: 9 },
+            { id: 'p3', name: '킬리안 음바페', pos: 'FW', ovr: 93, nation: '프랑스', club: '레알 마드리드', tier: 'toty', num: 9 },
+            { id: 'p4', name: '리오넬 메시', pos: 'FW', ovr: 94, nation: '아르헨티나', club: '마이애미', tier: 'icon', num: 10 },
+            { id: 'p5', name: '비니시우스', pos: 'FW', ovr: 92, nation: '브라질', club: '레알 마드리드', tier: 'gold', num: 7 },
+            { id: 'p6', name: '해리 케인', pos: 'FW', ovr: 91, nation: '잉글랜드', club: '뮌헨', tier: 'gold', num: 9 },
+            { id: 'p7', name: '모하메드 살라', pos: 'FW', ovr: 90, nation: '이집트', club: '리버풀', tier: 'gold', num: 11 },
+            { id: 'p8', name: '황희찬', pos: 'FW', ovr: 84, nation: '대한민국', club: '울버햄튼', tier: 'gold', num: 11 },
+
+            // 미드필더 (MF)
+            { id: 'p9', name: '이강인', pos: 'MF', ovr: 86, nation: '대한민국', club: 'PSG', tier: 'toty', num: 19 },
+            { id: 'p10', name: '주드 벨링엄', pos: 'MF', ovr: 92, nation: '잉글랜드', club: '레알 마드리드', tier: 'toty', num: 5 },
+            { id: 'p11', name: '케빈 더 브라위너', pos: 'MF', ovr: 92, nation: '벨기에', club: '맨시티', tier: 'gold', num: 17 },
+            { id: 'p12', name: '로드리', pos: 'MF', ovr: 92, nation: '스페인', club: '맨시티', tier: 'toty', num: 16 },
+            { id: 'p13', name: '박지성', pos: 'MF', ovr: 90, nation: '대한민국', club: '레전드', tier: 'icon', num: 13 },
+            { id: 'p14', name: '페드리', pos: 'MF', ovr: 89, nation: '스페인', club: '바르셀로나', tier: 'gold', num: 8 },
+            { id: 'p15', name: '황인범', pos: 'MF', ovr: 83, nation: '대한민국', club: '페예노르트', tier: 'gold', num: 6 },
+
+            // 수비수 (DF)
+            { id: 'p16', name: '김민재', pos: 'DF', ovr: 89, nation: '대한민국', club: '뮌헨', tier: 'toty', num: 3 },
+            { id: 'p17', name: '버질 반 다이크', pos: 'DF', ovr: 91, nation: '네덜란드', club: '리버풀', tier: 'gold', num: 4 },
+            { id: 'p18', name: '후벵 디아스', pos: 'DF', ovr: 89, nation: '포르투갈', club: '맨시티', tier: 'gold', num: 3 },
+            { id: 'p19', name: '아슈라프 하키미', pos: 'DF', ovr: 88, nation: '모로코', club: 'PSG', tier: 'gold', num: 2 },
+            { id: 'p20', name: '테오 에르난데스', pos: 'DF', ovr: 88, nation: '프랑스', club: 'AC밀란', tier: 'gold', num: 19 },
+            { id: 'p21', name: '홍명보', pos: 'DF', ovr: 90, nation: '대한민국', club: '레전드', tier: 'icon', num: 20 },
+            { id: 'p22', name: '설영우', pos: 'DF', ovr: 81, nation: '대한민국', club: '즈베즈다', tier: 'gold', num: 66 },
+
+            // 골키퍼 (GK)
+            { id: 'p23', name: '조현우', pos: 'GK', ovr: 84, nation: '대한민국', club: '울산 HD', tier: 'toty', num: 21 },
+            { id: 'p24', name: '티보 쿠르투아', pos: 'GK', ovr: 90, nation: '벨기에', club: '레알 마드리드', tier: 'gold', num: 1 },
+            { id: 'p25', name: '알리송', pos: 'GK', ovr: 90, nation: '브라질', club: '리버풀', tier: 'gold', num: 1 },
+            { id: 'p26', name: '이운재', pos: 'GK', ovr: 89, nation: '대한민국', club: '레전드', tier: 'icon', num: 1 }
+        ];
+
+        // ==========================================
+        // 3. 애플리케이션 상태 관리 (State)
+        // ==========================================
+        let currentFormation = '4-3-3';
+        // 슬롯 인덱스(0~10)별로 배치된 선수 객체 저장
+        let assignedSquad = Array(11).fill(null);
+        let currentPosFilter = 'ALL';
+        let selectedSlotIndex = null; // 클릭으로 배치할 때 활성화된 슬롯 인덱스
+        let draggedPlayerId = null;   // 드래그 중인 선수 ID
+
+        // ==========================================
+        // 4. 초기화 및 이벤트 리스너
+        // ==========================================
+        window.onload = function () {
+            document.getElementById('formationSelect').addEventListener('change', (e) => {
+                currentFormation = e.target.value;
+                renderPitchSlots();
+                showToast(`포메이션이 ${currentFormation}(으)로 변경되었습니다.`);
+            });
+
+            renderPitchSlots();
+            renderPlayerList();
+            updateTeamStats();
+        };
+
+        // ==========================================
+        // 5. 경기장 슬롯 렌더링 및 드래그/클릭 처리
+        // ==========================================
+        function renderPitchSlots() {
+            const container = document.getElementById('slotsContainer');
+            const slots = FORMATIONS[currentFormation];
+            container.innerHTML = '';
+
+            slots.forEach((slot, index) => {
+                const player = assignedSquad[index];
+                const isSelected = selectedSlotIndex === index;
+
+                const slotEl = document.createElement('div');
+                slotEl.className = `player-slot absolute cursor-pointer flex flex-col items-center`;
+                slotEl.style.left = `${slot.x}%`;
+                slotEl.style.top = `${slot.y}%`;
+
+                // 드래그 앤 드롭 이벤트 연결
+                slotEl.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    slotEl.classList.add('scale-110');
+                });
+                slotEl.addEventListener('dragleave', () => {
+                    slotEl.classList.remove('scale-110');
+                });
+                slotEl.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    slotEl.classList.remove('scale-110');
+                    const pId = e.dataTransfer.getData('text/plain') || draggedPlayerId;
+                    if (pId) {
+                        assignPlayerToSlot(index, pId);
+                    }
+                });
+
+                // 슬롯 클릭 시 동작
+                slotEl.addEventListener('click', () => {
+                    selectSlotForAssignment(index, slot.label);
+                });
+
+                if (player) {
+                    // 선수가 배치된 카드 UI
+                    const tierClass = player.tier === 'toty' ? 'card-toty' : (player.tier === 'icon' ? 'card-icon' : 'card-gold');
+                    slotEl.innerHTML = `
+                        <div class="relative w-16 sm:w-20 rounded-xl p-1.5 text-center ${tierClass} ${isSelected ? 'ring-4 ring-white' : ''}">
+                            <!-- 제거 버튼 -->
+                            <button onclick="removePlayerFromSlot(event, ${index})" title="선수 빼기"
+                                class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[10px] flex items-center justify-center shadow">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                            <div class="flex justify-between items-center text-[10px] font-black leading-none px-0.5">
+                                <span>${player.ovr}</span>
+                                <span>${slot.label}</span>
+                            </div>
+                            <div class="my-1 w-8 h-8 sm:w-9 sm:h-9 mx-auto rounded-full bg-black/15 flex items-center justify-center font-black text-xs sm:text-sm">
+                                ${player.num || '★'}
+                            </div>
+                            <div class="text-[11px] sm:text-xs font-extrabold truncate tracking-tight">
+                                ${player.name}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    // 빈 슬롯 UI
+                    slotEl.innerHTML = `
+                        <div class="w-14 h-16 sm:w-16 sm:h-20 rounded-xl border-2 border-dashed ${isSelected ? 'border-amber-300 bg-amber-400/30 scale-105' : 'border-white/60 bg-slate-950/45 hover:bg-slate-900/70'} backdrop-blur-xs flex flex-col items-center justify-center gap-1 transition">
+                            <span class="text-[11px] font-black px-1.5 py-0.5 rounded bg-emerald-500/80 text-slate-950">${slot.label}</span>
+                            <i class="fa-solid fa-plus text-white/80 text-xs"></i>
+                        </div>
+                    `;
+                }
+
+                container.appendChild(slotEl);
+            });
+
+            updateTeamStats();
+        }
+
+        // 슬롯 클릭 시 우측 명단에서 바로 넣을 수 있도록 타겟 설정
+        function selectSlotForAssignment(index, label) {
+            selectedSlotIndex = index;
+            const slotGroup = FORMATIONS[currentFormation][index].group;
+
+            // 안내 배너 표시
+            const banner = document.getElementById('selectedSlotBanner');
+            document.getElementById('targetSlotName').textContent = label;
+            banner.classList.remove('hidden');
+
+            // 해당 포지션 필터 자동 선택 및 명단 탭으로 이동
+            switchSidebarTab('roster');
+            setPosFilter(slotGroup);
+            renderPitchSlots();
+        }
+
+        function clearSelectedSlot() {
+            selectedSlotIndex = null;
+            document.getElementById('selectedSlotBanner').classList.add('hidden');
+            renderPitchSlots();
+        }
+
+        // 특정 슬롯에 선수 배치 (중복 선수 방지)
+        function assignPlayerToSlot(slotIndex, playerId) {
+            const player = playersDB.find(p => p.id === playerId);
+            if (!player) return;
+
+            // 이미 다른 포지션에 배치되어 있다면 기존 자리에서 제거
+            const existingIndex = assignedSquad.findIndex(p => p && p.id === playerId);
+            if (existingIndex !== -1) {
+                assignedSquad[existingIndex] = null;
+            }
+
+            assignedSquad[slotIndex] = player;
+            selectedSlotIndex = null;
+            document.getElementById('selectedSlotBanner').classList.add('hidden');
+
+            renderPitchSlots();
+            renderPlayerList();
+            showToast(`${player.name} 선수가 배치되었습니다!`);
+        }
+
+        function removePlayerFromSlot(event, slotIndex) {
+            event.stopPropagation(); // 부모 슬롯 클릭 이벤트 전파 방지
+            const removed = assignedSquad[slotIndex];
+            assignedSquad[slotIndex] = null;
+            renderPitchSlots();
+            renderPlayerList();
+            if (removed) {
+                showToast(`${removed.name} 선수를 제외했습니다.`);
+            }
+        }
+
+        // ==========================================
+        // 6. 우측 선수 명단 렌더링 및 필터링
+        // ==========================================
+        function setPosFilter(pos) {
+            currentPosFilter = pos;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === pos) {
+                    btn.className = 'filter-btn active px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+                } else {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 hover:text-white';
+                }
+            });
+            renderPlayerList();
+        }
+
+        function renderPlayerList() {
+            const listEl = document.getElementById('playerPoolList');
+            const keyword = document.getElementById('playerSearchInput').value.trim().toLowerCase();
+
+            const filtered = playersDB.filter(p => {
+                const matchPos = currentPosFilter === 'ALL' || p.pos === currentPosFilter;
+                const matchText = p.name.toLowerCase().includes(keyword) ||
+                                  p.nation.toLowerCase().includes(keyword) ||
+                                  (p.club && p.club.toLowerCase().includes(keyword));
+                return matchPos && matchText;
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">검색 조건에 맞는 선수가 없습니다.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = '';
+            filtered.forEach(player => {
+                const isDeployed = assignedSquad.some(p => p && p.id === player.id);
+
+                // 포지션 뱃지 색상
+                const posColors = {
+                    FW: 'bg-rose-500/20 text-rose-400 border-rose-500/30',
+                    MF: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+                    DF: 'bg-sky-500/20 text-sky-400 border-sky-500/30',
+                    GK: 'bg-amber-500/20 text-amber-400 border-amber-500/30'
+                };
+
+                const card = document.createElement('div');
+                card.draggable = true;
+                card.className = `flex items-center justify-between p-2.5 rounded-xl border transition cursor-grab active:cursor-grabbing ${
+                    isDeployed
+                        ? 'bg-slate-800/40 border-slate-800 opacity-55'
+                        : 'bg-slate-800/90 hover:bg-slate-800 border-slate-700/80 hover:border-emerald-500/50'
+                }`;
+
+                // 드래그 시작 이벤트
+                card.addEventListener('dragstart', (e) => {
+                    draggedPlayerId = player.id;
+                    e.dataTransfer.setData('text/plain', player.id);
+                });
+
+                // 클릭 시 스마트 배치 (선택된 슬롯 우선 -> 없으면 해당 포지션 빈자리 자동 탐색)
+                card.addEventListener('click', () => {
+                    smartDeployPlayer(player.id);
+                });
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-slate-900 border border-slate-700 flex flex-col items-center justify-center">
+                            <span class="text-xs font-black text-amber-400 leading-none">${player.ovr}</span>
+                            <span class="text-[9px] font-bold text-slate-400 mt-0.5">${player.pos}</span>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-sm font-bold text-white">${player.name}</span>
+                                ${isDeployed ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">출전중</span>' : ''}
+                            </div>
+                            <p class="text-[11px] text-slate-400">${player.nation} · ${player.club || '커스텀'}</p>
+                        </div>
+                    </div>
+                    <span class="px-2 py-1 rounded-md text-[11px] font-extrabold border ${posColors[player.pos]}">
+                        ${player.pos}
+                    </span>
+                `;
+
+                listEl.appendChild(card);
+            });
+        }
+
+        // 선수를 클릭했을 때 가장 알맞은 빈 슬롯을 찾아 자동 배치
+        function smartDeployPlayer(playerId) {
+            if (selectedSlotIndex !== null) {
+                assignPlayerToSlot(selectedSlotIndex, playerId);
+                return;
+            }
+
+            const player = playersDB.find(p => p.id === playerId);
+            const slots = FORMATIONS[currentFormation];
+
+            // 1순위: 선수의 주 포지션 그룹과 일치하는 빈 슬롯
+            let targetIdx = slots.findIndex((s, idx) => s.group === player.pos && assignedSquad[idx] === null);
+
+            // 2순위: 아무 빈 슬롯이나 첫 번째 자리
+            if (targetIdx === -1) {
+                targetIdx = assignedSquad.findIndex(item => item === null);
+            }
+
+            if (targetIdx !== -1) {
+                assignPlayerToSlot(targetIdx, playerId);
+            } else {
+                showToast('11명이 모두 찼습니다! 기존 선수를 빼거나 슬롯을 클릭해 교체하세요.');
+            }
+        }
+
+        // ==========================================
+        // 7. 커스텀 선수 생성 & 탭 전환
+        // ==========================================
+        function switchSidebarTab(tab) {
+            const rosterEl = document.getElementById('sidebarRoster');
+            const createEl = document.getElementById('sidebarCreate');
+            const btnRoster = document.getElementById('tabBtnRoster');
+            const btnCreate = document.getElementById('tabBtnCreate');
+
+            if (tab === 'roster') {
+                rosterEl.classList.remove('hidden');
+                createEl.classList.add('hidden');
+                createEl.classList.remove('flex');
+                btnRoster.className = 'py-2 text-sm font-bold rounded-lg bg-emerald-500 text-slate-950 transition';
+                btnCreate.className = 'py-2 text-sm font-bold rounded-lg text-slate-400 hover:text-white transition';
+            } else {
+                rosterEl.classList.add('hidden');
+                createEl.classList.remove('hidden');
+                createEl.classList.add('flex');
+                btnCreate.className = 'py-2 text-sm font-bold rounded-lg bg-emerald-500 text-slate-950 transition';
+                btnRoster.className = 'py-2 text-sm font-bold rounded-lg text-slate-400 hover:text-white transition';
+            }
+        }
+
+        function handleCreateCustomPlayer(event) {
+            event.preventDefault();
+            const name = document.getElementById('customName').value.trim();
+            const pos = document.getElementById('customPos').value;
+            const ovr = parseInt(document.getElementById('customOvr').value, 10) || 85;
+            const nation = document.getElementById('customNation').value.trim() || '대한민국';
+            const tier = document.getElementById('customTier').value;
+
+            const newPlayer = {
+                id: 'custom_' + Date.now(),
+                name,
+                pos,
+                ovr: Math.min(99, Math.max(50, ovr)),
+                nation,
+                club: 'MY TEAM',
+                tier,
+                num: Math.floor(Math.random() * 99) + 1
+            };
+
+            playersDB.unshift(newPlayer);
+            document.getElementById('customName').value = '';
+            switchSidebarTab('roster');
+            setPosFilter('ALL');
+            showToast(`나만의 선수 '${name}'(OVR ${newPlayer.ovr})가 생성되었습니다!`);
+        }
+
+        // ==========================================
+        // 8. 팀 능력치 계산, 자동완성, 초기화, 공유
+        // ==========================================
+        function updateTeamStats() {
+            const activePlayers = assignedSquad.filter(p => p !== null);
+            const count = activePlayers.length;
+            document.getElementById('playerCountDisplay').textContent = `${count} / 11 명 배치됨`;
+
+            if (count === 0) {
+                document.getElementById('teamOvrDisplay').textContent = '0';
+                return;
+            }
+
+            const totalOvr = activePlayers.reduce((sum, p) => sum + p.ovr, 0);
+            const avgOvr = Math.round(totalOvr / count);
+            document.getElementById('teamOvrDisplay').textContent = avgOvr;
+        }
+
+        function autoFillSquad() {
+            const slots = FORMATIONS[currentFormation];
+            const usedIds = new Set();
+
+            assignedSquad = slots.map(slot => {
+                const candidate = playersDB.find(p => p.pos === slot.group && !usedIds.has(p.id));
+                if (candidate) {
+                    usedIds.add(candidate.id);
+                    return candidate;
+                }
+                return null;
+            });
+
+            renderPitchSlots();
+            renderPlayerList();
+            showToast(`${currentFormation} 포메이션 추천 스쿼드가 완성되었습니다!`);
+        }
+
+        function resetSquad() {
+            assignedSquad = Array(11).fill(null);
+            clearSelectedSlot();
+            renderPitchSlots();
+            renderPlayerList();
+            showToast('스쿼드가 초기화되었습니다.');
+        }
+
+        function openShareModal() {
+            const teamName = document.getElementById('squadNameInput').value.trim() || 'MY BEST 11';
+            const teamOvr = document.getElementById('teamOvrDisplay').textContent;
+            const slots = FORMATIONS[currentFormation];
+
+            let lines = [
+                `⚽ [${teamName}] 베스트 11 스쿼드`,
+                `📋 포메이션: ${currentFormation} | ⭐ 평균 OVR: ${teamOvr}`,
+                `----------------------------------`
+            ];
+
+            slots.forEach((slot, idx) => {
+                const p = assignedSquad[idx];
+                lines.push(`${slot.label.padEnd(4, ' ')} : ${p ? `${p.name} (${p.ovr})` : '공석'}`);
+            });
+
+            lines.push(`----------------------------------`);
+            lines.push(`#나만의베스트11 #축구스쿼드빌더`);
+
+            document.getElementById('shareSummaryText').value = lines.join('\n');
+            const modal = document.getElementById('shareModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeShareModal() {
+            const modal = document.getElementById('shareModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyShareText() {
+            const textarea = document.getElementById('shareSummaryText');
+            textarea.select();
+            document.execCommand('copy');
+            showToast('클립보드에 스쿼드 명단이 복사되었습니다!');
+        }
+
+        // 토스트 알림 헬퍼
+        let toastTimer = null;
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            document.getElementById('toastMessage').textContent = msg;
+            box.classList.remove('opacity-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('opacity-0');
+            }, 2600);
+        }
+    </script>
+</body>
+</html>
